@@ -1,0 +1,170 @@
+{
+	"info": {
+		"_postman_id": "63383214-8f13-42e7-9983-d0f1348f55a0",
+		"name": "Memoria 6",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "25926634"
+	},
+	"item": [
+		{
+			"name": "Usuarios Registrados",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "token",
+						"value": "password1234",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "https://localhost:4100/api/user",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "4100",
+					"path": [
+						"api",
+						"user"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Usuario Registrado mediante id",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "token",
+						"value": "password1234",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "https://localhost:4100/api/user/65f72dfefe79b02228ec184c",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "4100",
+					"path": [
+						"api",
+						"user",
+						"65f72dfefe79b02228ec184c"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Registramos un Usuario",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "token",
+						"value": "password1234",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"email\" : \"andresdefonollosa@gmail.com\",\n    \"nombre\" : \"Andres\",\n    \"apellido\" : \"Fonollosa\",\n    \"password\" : \"Diamantes1234\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:4100/api/user",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "4100",
+					"path": [
+						"api",
+						"user"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Actualizar un Usuario mediante id",
+			"request": {
+				"method": "PUT",
+				"header": [
+					{
+						"key": "token",
+						"value": "password1234",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"email\" : \"andresdefonollosa@gmail.com\",\n    \"nombre\" : \"Andres\",\n    \"apellido\" : \"De Fonollosa\",\n    \"password\" : \"Diamantes1234\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:4100/api/user/65f72e52fe79b02228ec184d",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "4100",
+					"path": [
+						"api",
+						"user",
+						"65f72e52fe79b02228ec184d"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Eliminamos un Usuario mediante id",
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "token",
+						"value": "password1234",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"email\" : \"andresdefonollosa@gmail.com\",\n    \"nombre\" : \"Andres\",\n    \"apellido\" : \"De Fonollosa\",\n    \"password\" : \"Diamantes1234\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:4100/api/user/65f72dfefe79b02228ec184c",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "4100",
+					"path": [
+						"api",
+						"user",
+						"65f72dfefe79b02228ec184c"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

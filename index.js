@@ -6,6 +6,7 @@ const logger = require('morgan');
 const app = express();
 const cors = require('cors');
 const helmet = require('helmet');
+const TokenHelper = require('./helpers/token.helper');
 var fs = require('fs');
 var https = require('https');
 
@@ -15,6 +16,7 @@ const mongojs = require('mongojs');
 const PORT = config.PORT;
 const urlDB = config.DB;
 const accesToken = config.TOKEN;
+
 
 
 
@@ -38,18 +40,33 @@ var allowCrossTokenHeaders = (req, res, next) => {
 app.use(helmet());
 
 var auth = (req, res, next)=> {
-    
     if ( !req.headers.token ) {
         // si no se envía el token...
-        res.status(401).json({ result: 'KO', msg: "Envía un código válido en la cabecera 'token'"});
+        res.status(401).json({ result: 'KO', msg: "Cabecera de autentificación tipo Bearer no encontrada [Authorization: Bearer jwtToken]"});
         return;
-    };
-    const queToken = req.headers.token;
-    if(queToken===accesToken){
-        return next();
     }else{
-        res.status(401).json({result: 'KO', msg: "No autorizado"});
+        const token = req.headers.authorization.split(' ')[1];
+        if(!token){
+            res.status(401).json({result: 'KO', msg: "Token de acceso JWT no encontrada dentro de la cabecera[Authorization: Bearer jwtToken]"});
+            return;
+        }
+        TokenHelper.decodificaToken(token)
+            .then(UserID=>{
+                req.user={
+                    id: UserID,
+                    token: token
+                };
+                return(next());
+            })
+            .catch(response=>{
+                res.status(response.status);
+                res.json({
+                    result: 'KO',
+                    message: response.message 
+                });
+            });
     };
+    
 };
 
 app.use(cors());
@@ -119,6 +136,33 @@ app.delete('/api/user/:id', auth, (req, res, next) => {
         res.json(resultado);
     });
 });
+
+
+app.get('/api/auth', auth, (req, res, next) =>{
+    db.user.find({},{"nombre": 1, "email": 1, "_id": 0},(err, coleccion)=>{
+        if(err) return res.status(500).json({ result: 'KO', msg: err });
+        res.json(coleccion);
+    });
+});
+
+app.get('/api/auth/me', auth, (req, res, next)=>{
+    const token = req.headers.authorization.split(' ')[1];
+    TokenHelper.decodificaToken(token)
+    .then(userId=>{
+        db.user.findOne(({_id: id(userId)}), (err, userEncontrado)=>{
+            if(err) return next(err);
+            res.json(userEncontrado);
+        })
+    })
+    .catch(response=>{
+        res.status(response.status);
+        res.json({
+            result: 'KO',
+            message: response.message
+        });
+    });
+});
+
 
 // Lanzamos nuestro servicio API
 https.createServer({

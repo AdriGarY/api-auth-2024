@@ -7,10 +7,13 @@ const app = express();
 const cors = require('cors');
 const helmet = require('helmet');
 const TokenHelper = require('./helpers/token.helper');
+const PassHelper = require('./helpers/pass.helper');
 var fs = require('fs');
 var https = require('https');
 
 const mongojs = require('mongojs');
+const { hash } = require('bcrypt');
+const moment = require('moment');
 
 
 const PORT = config.PORT;
@@ -40,7 +43,7 @@ var allowCrossTokenHeaders = (req, res, next) => {
 app.use(helmet());
 
 var auth = (req, res, next)=> {
-    if ( !req.headers.token ) {
+    if ( !req.headers.authorization ) {
         // si no se envía el token...
         res.status(401).json({ result: 'KO', msg: "Cabecera de autentificación tipo Bearer no encontrada [Authorization: Bearer jwtToken]"});
         return;
@@ -145,24 +148,145 @@ app.get('/api/auth', auth, (req, res, next) =>{
     });
 });
 
+
+//POSIBLEMENTE ESTE MAL
 app.get('/api/auth/me', auth, (req, res, next)=>{
-    const token = req.headers.authorization.split(' ')[1];
-    TokenHelper.decodificaToken(token)
-    .then(userId=>{
-        db.user.findOne(({_id: id(userId)}), (err, userEncontrado)=>{
-            if(err) return next(err);
-            res.json(userEncontrado);
+    if(req.headers.authorization){
+        const token = req.headers.authorization.split(' ')[1];
+        TokenHelper.decodificaToken(token)
+        .then(userId=>{
+            db.user.findOne(({_id: id(userId)}), (err, userEncontrado)=>{
+                if(err) return next(err);
+                res.json(userEncontrado);
+            })
         })
-    })
-    .catch(response=>{
-        res.status(response.status);
-        res.json({
-            result: 'KO',
-            message: response.message
+        .catch(response=>{
+            res.status(response.status);
+            res.json({
+                result: 'KO',
+                message: response.message
+            });
         });
-    });
+    }else{
+        res.status(400).json({
+            status: 400,
+            result: 'KO',
+            massage: 'Rellena el campo de autorizacion'
+        });
+        return;
+    }
 });
 
+
+app.post('/api/auth',(req, res, next)=>{
+    if(!req.body.email || !req.body.password){
+        res.status(400).json({
+            status: 400,
+            result: 'KO',
+            massage: 'Debe suministrar un correo y una contraseña'
+        });
+        return;
+    }else{
+        const email= req.body.email;
+        const password = req.body.password;
+        db.user.findOne(({email: email}), (err, userExiste)=>{
+
+            if(err) return next (err);
+            if(userExiste){
+                PassHelper.comparaPassword(password, userExiste.password).then(iguales=>{
+                    if(iguales){
+                        db.user.update({email: email},
+                            {$set:
+                                {
+                                    "email": userExiste.email,
+                                    "displayName":userExiste.displayName,
+                                    "password": userExiste.password,
+                                    "signupDate":userExiste.signupDate,
+                                    "lastLogin": moment().unix()
+                                }
+                            },(err)=>{
+                            if(err) return next(err);
+                            const token = TokenHelper.creaToken(userExiste);
+                            const resultado={
+                                result: "OK",
+                                token: token,
+                                usuario: userExiste
+                            };
+                            res.json(resultado);
+                        });
+                    }
+                    else{
+                        res.status(401).json({
+                            status: 401,
+                            result: 'KO',
+                            message: 'El usuario no está registrado o la contraseña no es correcta'
+                        });
+                    }
+                });
+    
+            }
+            else{
+                res.status(401).json({
+                    status: 401,
+                    result: 'KO',
+                    message: 'El usuario no está registrado o la contraseña no es correcta'
+                });
+            }
+        });
+
+    }
+    
+});
+
+app.post('/api/auth/reg', (req, res, next)=>{
+    const email= req.body.email;
+    const password = req.body.password;
+    const name= req.body.name;
+    if(!email|!password|!name){
+        res.status(401).json({
+            status: 401,
+            result: 'KO',
+            message: 'Rellena todos los parámetros para realizar el registro'
+        });
+        return;
+    }
+    db.user.findOne(({email: email}), (err, userExiste)=>{
+        if(err) return next (err);
+        if(userExiste){
+            res.status(401).json({
+                status: 401,
+                result: 'KO',
+                message: 'El Usuario introducido, ya existe'
+            });
+            return;
+        }else{
+            PassHelper.encriptaPassword(password).then(hash=>{
+                const passEncript = hash;
+                const newUser={
+                    "email": email,
+                    "displayName": name,
+                    "password": passEncript,
+                    "signupDate": moment().unix(),
+                    "lastLogin": moment().unix()
+                }
+                db.user.save(newUser, (err, coleccionGuardada) => {
+                    if (err) return res.status(500).json({ result: 'KO', msg: err });
+                    const token = TokenHelper.creaToken(coleccionGuardada);
+                        const resultado={
+                            result: "OK",
+                            token: token,
+                            usuario: coleccionGuardada
+                        };
+                    res.json(resultado);
+                });
+            });
+            
+        }
+        
+    });
+
+
+});
 
 // Lanzamos nuestro servicio API
 https.createServer({

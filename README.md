@@ -1,9 +1,9 @@
 # Servicio Api-Auth
 
-_Descripción (en cursiva) del proyecto, aplicación o sistema. Todo lo que hay en este documento se debe tomar como plantilla de ejemplo, por lo que no se debe dudar en añadir, quitar o modificar lo que se estime oportuno._
+_En este proyecto vamos a desarrollar un Servicio Web de Registro, Autenticación y Autorización, desarrolando la Seguridad, para la asignatura de Sistemas Distrivuidos._
 
-_En el caso de ser un API, se muestra a continuación un ejemplo de tabla con las posibles rutas (**endpoints**) del API (el tema de los colores es bastante novedoso y en mucho visores serán ignorados):_
 
+#### Gestion de la DB de usuarios
 Verbo HTTP | Ruta | Descripción
 --------: | :------- | :--------
 <span style="color:green">GET</span> | /api/user | Obtenemos todos los usuarios registrados en el sistema.
@@ -11,6 +11,14 @@ Verbo HTTP | Ruta | Descripción
 <span style="color:yellow">POST</span> | /api/user | Registramos un nuevo usuario con toda su información.
 <span style="color:blue">PUT</span> | /api/user/<span style="color:red">\{id\}</span> | Modificamos el usuario <span style="color:red">\{id\}</span>.
 <span style="color:red">DELETE</span> | /api/user/<span style="color:red">\{id\}</span> | Eliminamos el usuario <span style="color:red">\{id\}</span>.
+
+#### Gestion del registro, de la autenticación y de autorización
+Verbo HTTP | Ruta | Descripción
+--------: | :------- | :--------
+<span style="color:green">GET</span> | /api/auth | Obtenemos todos los usuarios registrados en el sistema (es una versiónreducida de <span style="color:green">GET</span> <span style="color:orange">/api/user</span> en la que solo mostramos <span style="color: #3498db">nombre</span> y <span style="color: #3498db">correo</span>.
+<span style="color:green">GET</span> | /api/auth/me | Obtenemos el usuario a partir de un token jwt válido.
+<span style="color:yellow">POST</span> | /api/auth | Realiza una identificación o login (signIn). Si todo es correcto, genera y devuelve un token jwt válido.
+<span style="color:yellow">POST</span> | /api/auth/reg | Realiza un registro mínimo (signUp) de un usuario. Si todo va bien, genera y devuelve un token jwt válido.
 
 ## Comenzando 🚀
 

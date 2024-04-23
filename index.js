@@ -43,33 +43,28 @@ var allowCrossTokenHeaders = (req, res, next) => {
 app.use(helmet());
 
 var auth = (req, res, next)=> {
-    if ( !req.headers.authorization ) {
+    if ( !req.headers.authorization )
         // si no se envía el token...
-        res.status(401).json({ result: 'KO', msg: "Cabecera de autentificación tipo Bearer no encontrada [Authorization: Bearer jwtToken]"});
-        return;
-    }else{
-        const token = req.headers.authorization.split(' ')[1];
-        if(!token){
-            res.status(401).json({result: 'KO', msg: "Token de acceso JWT no encontrada dentro de la cabecera[Authorization: Bearer jwtToken]"});
-            return;
-        }
-        TokenHelper.decodificaToken(token)
-            .then(UserID=>{
-                req.user={
-                    id: UserID,
-                    token: token
-                };
-                return(next());
-            })
-            .catch(response=>{
-                res.status(response.status);
-                res.json({
-                    result: 'KO',
-                    message: response.message 
-                });
-            });
-    };
+        return res.status(401).json({ result: 'KO', msg: "Cabecera de autentificación tipo Bearer no encontrada [Authorization: Bearer jwtToken]"});
     
+    const token = req.headers.authorization.split(' ')[1];
+    if (!token)
+        return res.status(401).json({result: 'KO', msg: "Token de acceso JWT no encontrada dentro de la cabecera[Authorization: Bearer jwtToken]"});
+    TokenHelper.decodificaToken(token)
+    .then(UserID=>{
+        req.user={
+            id: UserID,
+            token: token
+        };
+        return(next());
+    })
+    .catch(response=>{
+        res.status(response.status);
+        res.json({
+            result: 'KO',
+            message: response.message 
+        });
+    });
 };
 
 app.use(cors());
@@ -142,7 +137,7 @@ app.delete('/api/user/:id', auth, (req, res, next) => {
 
 
 app.get('/api/auth', auth, (req, res, next) =>{
-    db.user.find({},{"nombre": 1, "email": 1, "_id": 0},(err, coleccion)=>{
+    db.user.find({},{"displayName": 1, "email": 1, "_id": 0},(err, coleccion)=>{
         if(err) return res.status(500).json({ result: 'KO', msg: err });
         res.json(coleccion);
     });
@@ -151,35 +146,21 @@ app.get('/api/auth', auth, (req, res, next) =>{
 
 //POSIBLEMENTE ESTE MAL
 app.get('/api/auth/me', auth, (req, res, next)=>{
-    if(req.headers.authorization){
-        const token = req.headers.authorization.split(' ')[1];
-        TokenHelper.decodificaToken(token)
-        .then(userId=>{
-            db.user.findOne(({_id: id(userId)}), (err, userEncontrado)=>{
+    
+            db.user.findOne(({_id: id(req.user.id)}), (err, userEncontrado)=>{
                 if(err) return next(err);
-                res.json(userEncontrado);
-            })
-        })
-        .catch(response=>{
-            res.status(response.status);
-            res.json({
-                result: 'KO',
-                message: response.message
+                const resultado={
+                    result: "OK",
+                    usuario: userEncontrado
+                };
+                res.json(resultado);
             });
-        });
-    }else{
-        res.status(400).json({
-            status: 400,
-            result: 'KO',
-            massage: 'Rellena el campo de autorizacion'
-        });
-        return;
-    }
+
 });
 
 
 app.post('/api/auth',(req, res, next)=>{
-    if(!req.body.email || !req.body.password){
+    if(!req.body.email || !req.body.pass){
         res.status(400).json({
             status: 400,
             result: 'KO',
@@ -188,21 +169,19 @@ app.post('/api/auth',(req, res, next)=>{
         return;
     }else{
         const email= req.body.email;
-        const password = req.body.password;
+        const password = req.body.pass;
         db.user.findOne(({email: email}), (err, userExiste)=>{
 
             if(err) return next (err);
             if(userExiste){
                 PassHelper.comparaPassword(password, userExiste.password).then(iguales=>{
                     if(iguales){
+                        userExiste.lastLogin=moment().unix();
                         db.user.update({email: email},
                             {$set:
                                 {
-                                    "email": userExiste.email,
-                                    "displayName":userExiste.displayName,
-                                    "password": userExiste.password,
-                                    "signupDate":userExiste.signupDate,
-                                    "lastLogin": moment().unix()
+                        
+                                    "lastLogin": userExiste.lastLogin
                                 }
                             },(err)=>{
                             if(err) return next(err);
